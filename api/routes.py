@@ -4250,12 +4250,26 @@ def handle_day_cycle():
                   AND morning_time IS NOT NULL
                   AND LEFT(morning_time::text, 5) = %s
                   AND (%s = false OR active_bot_id = %s)
+                  AND NOT (
+                      COALESCE(last_active_date <= %s - 3, FALSE)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM public.tasks t
+                          WHERE t.user_id = users.id AND t.task_date >= %s
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1 FROM public.qadam_notification_claims n
+                          WHERE n.bot_id = %s AND n.user_id = users.id::text
+                            AND n.kind = 'return'
+                            AND n.event_key = users.last_active_date::text
+                            AND (n.claimed_at AT TIME ZONE 'Asia/Tashkent')::date < %s
+                      )
+                  )
                 RETURNING
                     id,
                     telegram_chat_id,
                     first_name
                 """,
-                (today, today, current_time, require_joined(), bot_id())
+                (today, today, current_time, require_joined(), bot_id(), today, today, bot_id(), today)
             )
 
             morning_users = cur.fetchall()
@@ -4519,6 +4533,8 @@ def handle_reminders():
             results.append({'chat_id': user['telegram_chat_id'], 'sent': True})
         except Exception as error:
             results.append({'chat_id': user['telegram_chat_id'], 'sent': False, 'error': str(error)})
+    sent = sum(result['sent'] for result in results)
+    print(f"Return reminders: candidates={len(candidates)} sent={sent} failed={len(results) - sent}")
     return {'ok': True, 'date': today, 'checked': len(candidates), 'results': results}
 
 
