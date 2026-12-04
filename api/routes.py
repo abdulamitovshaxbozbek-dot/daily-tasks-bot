@@ -4525,11 +4525,10 @@ def handle_reminders():
         if not claim_notification(get_connection, bot_id(), user['id'], 'return', user['last_active_date']):
             continue
         try:
-            telegram_send_message_with_keyboard(user['telegram_chat_id'],
-                "👋 Bitta kichik qadamdan davom etamizmi?\n\n"
-                "Bugun qilmoqchi bo‘lgan bitta ishingizni yozing yoki 🎙️ ovozli xabar yuboring. "
-                "Avvalgi natijalaringiz saqlangan.",
-                {"inline_keyboard": [[{"text": "🏠 Bugun", "web_app": {"url": MINIAPP_URL}}]]})
+            telegram_send_message(user['telegram_chat_id'],
+                "👋 Bir necha kundan beri Qadam’da vazifalaringiz yoki odatlaringiz ustida ishlamadingiz.\n\n"
+                "Bugun bitta kichik qadamdan boshlaymizmi? Qilmoqchi bo‘lgan bitta ishingizni shu chatga yozing. "
+                "Men uni bugungi rejangizga qo‘shaman.")
             results.append({'chat_id': user['telegram_chat_id'], 'sent': True})
         except Exception as error:
             results.append({'chat_id': user['telegram_chat_id'], 'sent': False, 'error': str(error)})
